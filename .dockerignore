@@ -1,0 +1,8 @@
+.git
+.github
+pp-config.php
+.env
+.env.*
+*.log
+error_log
+README.md

@@ -1,0 +1,13 @@
+# Secrets and runtime files never go to GitHub
+pp-config.php
+.env
+.env.*
+*.log
+error_log
+install/install.lock
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

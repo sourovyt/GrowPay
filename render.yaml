@@ -1,0 +1,44 @@
+# GrowPay on Render (free plan). Blueprint: Render Dashboard -> New -> Blueprint,
+# pick the sourovyt/GrowPay repo. Render will ask for every sync:false value.
+# Never put real passwords in this file.
+services:
+  - type: web
+    name: growpay
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      # Database: TiDB Cloud Starter (free) connection details.
+      # Host looks like gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+      # User looks like xxxxxxxxxxxx.root  (keep the prefix!)
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: growpay
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      # Brand shown on the checkout page
+      - key: BRAND_NAME
+        value: GrowPay
+      # First-boot admin account. After first successful login you can
+      # delete ADMIN_PASSWORD from the Render dashboard.
+      - key: ADMIN_NAME
+        value: Sourov
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Optional: set after first deploy if the logo URL looks wrong,
+      # e.g. https://growpay.onrender.com  (no trailing slash needed)
+      - key: SITE_URL
+        sync: false

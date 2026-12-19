@@ -1,0 +1,39 @@
+--- a/pp-content/pp-include/pp-functions.php
++++ b/pp-content/pp-include/pp-functions.php
+@@ -157,7 +157,7 @@
+     }
+ 
+     function connectDatabase() {
+-        global $db_host, $db_port, $db_user, $db_pass, $db_name;
++        global $db_host, $db_port, $db_user, $db_pass, $db_name, $db_ssl;
+         $db_port = $db_port ?? 3306; 
+ 
+         static $pdo = null;
+@@ -170,11 +170,22 @@
+             $dsn = "mysql:host=$db_host;port=$db_port;dbname=$db_name;charset=utf8mb4";
+ 
+             
+-            $pdo = new PDO($dsn, $db_user, $db_pass, [
+-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,      
+-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, 
+-                PDO::ATTR_EMULATE_PREPARES => false               
+-            ]);
++            $options = [
++                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
++                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
++                PDO::ATTR_EMULATE_PREPARES => false
++            ];
++            // GrowPay/Render patch: managed MySQL (e.g. TiDB Cloud) requires TLS.
++            // $db_ssl comes from pp-config.php, written by docker/growpay-init.php.
++            if (!empty($db_ssl)) {
++                $ca = '/etc/ssl/certs/ca-certificates.crt';
++                if (is_file($ca)) {
++                    $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
++                }
++                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
++            }
++
++            $pdo = new PDO($dsn, $db_user, $db_pass, $options);
+ 
+             return $pdo;
+         } catch (PDOException $e) {
