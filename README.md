@@ -21,7 +21,9 @@ and applies a small GrowPay overlay:
   from environment variables, and on first boot only (empty database) it
   imports `install/database.sql`, sets the brand name to GrowPay with the
   shipped logo, and creates the admin account from `ADMIN_*` env vars.
-  Later boots never wipe data. Passwords are never printed.
+  Later boots never wipe data. Passwords are never printed. On every boot
+  it also re-syncs the admin password from `ADMIN_PASSWORD` (when set)
+  and clears login-throttle state; see "Resetting the admin password".
 - `docker/pp-functions-tls.patch` teaches `connectDatabase()` to use TLS
   when `$db_ssl` is set, which managed MySQL such as TiDB Cloud requires.
   The stock web installer only supports port 3306 without TLS, which is
@@ -59,7 +61,9 @@ running service remains available, as the AGPL requires. GrowPay branding
 3. **First login and setup**
    - Open `https://<your-service>.onrender.com/admin` and log in with
      the admin email/password from the env vars.
-   - Delete `ADMIN_PASSWORD` from the Render env vars afterwards.
+   - Delete `ADMIN_PASSWORD` from the Render env vars afterwards, or
+     keep it only if it stays secret: while it is set, every redeploy
+     re-syncs the admin password to that value (see below).
    - Add the bKash merchant number/QR (and Nagad etc.) under Gateways.
    - Pair the Profess0rPay Companion app on the owner's phone by QR
      from the admin panel.
@@ -67,6 +71,21 @@ running service remains available, as the AGPL requires. GrowPay branding
      generate the cron secret and call `POST /cron` with it every
      5 minutes from a free scheduler such as cron-job.org
      (webhook retries, pending-payment expiry, cleanup).
+
+## Resetting the admin password / locked out of sign-in
+
+Too many failed sign-in attempts throttle the login for 15 minutes and
+the page only shows a generic "Something Wrong!" toast. To reset:
+
+1. In Render -> growpay -> Environment, set `ADMIN_PASSWORD` to a new
+   strong password (or keep the current value if it was already right).
+2. Save; Render redeploys. On boot the init script sets the admin
+   account's password to `ADMIN_PASSWORD` and clears the login-throttle
+   counters, so sign-in works immediately with that password.
+3. After signing in, delete `ADMIN_PASSWORD` from the Render env vars
+   if you do not want every future redeploy to re-sync the password to
+   that value. If you keep it, treat it as the live admin password and
+   keep it secret. Never paste it in chat or commit it to this repo.
 
 ## Automatic verification: SMS + notification, no duplicates
 

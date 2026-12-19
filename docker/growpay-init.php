@@ -13,8 +13,11 @@
  *      is imported exactly like the web installer does, the brand is
  *      set to GrowPay with the shipped logo, and the admin account is
  *      created from ADMIN_* environment variables.
- *   3. On later boots with an existing database this does nothing
- *      except rewrite pp-config.php. It never wipes data.
+ *   3. On later boots with an existing database it never wipes data.
+ *      If ADMIN_PASSWORD is set, the admin password is re-synced from
+ *      it on every boot (so changing it in Render and redeploying is
+ *      the password-reset path), and login-throttle state is cleared
+ *      so a locked-out owner can sign in right after a redeploy.
  *
  * Passwords are read from the environment and never printed.
  */
@@ -211,6 +214,53 @@ if (!tableExists($pdo, 'pp_admin')) {
     } else {
         log_line('existing database found, nothing to initialise.');
     }
+}
+
+// 4. Every boot: re-sync admin password from ADMIN_PASSWORD (if set) and
+// clear login-throttle state. This is the owner's password-reset path:
+// change ADMIN_PASSWORD in Render, redeploy, sign in with the new value.
+// Delete ADMIN_PASSWORD from Render env afterwards if the password should
+// stop being re-synced on each redeploy.
+$adminPass = env('ADMIN_PASSWORD');
+if ($adminPass !== '' && tableExists($pdo, 'pp_admin')) {
+    $adminEmail = env('ADMIN_EMAIL');
+    $hash = password_hash($adminPass, PASSWORD_BCRYPT);
+    $updated = 0;
+    if ($adminEmail !== '') {
+        $stmt = $pdo->prepare(
+            "UPDATE pp_admin SET password = ?, status = 'active', updated_date = NOW() WHERE email = ?"
+        );
+        $stmt->execute([$hash, $adminEmail]);
+        $updated = $stmt->rowCount();
+    }
+    if ($updated === 0) {
+        // No row matched the env email (or none was set): fall back to the
+        // single admin-role account if there is exactly one, so the owner
+        // is never locked out by an email typo in the env vars.
+        $ids = $pdo->query("SELECT id FROM pp_admin WHERE role = 'admin'")->fetchAll(PDO::FETCH_COLUMN);
+        if (count($ids) === 1) {
+            $stmt = $pdo->prepare(
+                "UPDATE pp_admin SET password = ?, status = 'active', updated_date = NOW() WHERE id = ?"
+            );
+            $stmt->execute([$hash, $ids[0]]);
+            $updated = $stmt->rowCount();
+        }
+    }
+    if ($updated > 0) {
+        log_line('admin password synced from environment.');
+    } else {
+        log_line('WARNING: ADMIN_PASSWORD set but no matching admin account found to sync.');
+    }
+}
+
+// pp_auth_state holds both login-throttle counters (secret_hash IS NULL,
+// written by ppAuthThrottle) and temporary-login/reset tokens
+// (secret_hash NOT NULL, written by ppIssueTemporaryLogin). Clear only
+// the throttle rows so a redeploy un-locks sign-in without killing any
+// pending reset token.
+if (tableExists($pdo, 'pp_auth_state')) {
+    $cleared = $pdo->exec('DELETE FROM pp_auth_state WHERE secret_hash IS NULL');
+    log_line("login throttle state cleared ({$cleared} row(s) removed from pp_auth_state).");
 }
 
 log_line('init done.');
