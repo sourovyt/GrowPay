@@ -42,6 +42,7 @@ RUN a2enmod rewrite headers \
 RUN { \
       echo 'display_errors = Off'; \
       echo 'log_errors = On'; \
+      echo 'error_log = /dev/stderr'; \
       echo 'expose_php = Off'; \
       echo 'upload_max_filesize = 10M'; \
       echo 'post_max_size = 12M'; \

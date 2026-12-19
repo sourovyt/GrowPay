@@ -21,4 +21,13 @@ if ! php /usr/local/bin/growpay-init.php; then
     echo "[growpay] WARNING: database init did not complete, starting Apache anyway" >&2
 fi
 
+# pp-config.php is written by root-run init; Apache (www-data) must read it.
+if [ -f /var/www/html/pp-config.php ]; then
+    if chown www-data:www-data /var/www/html/pp-config.php 2>/dev/null; then
+        chmod 640 /var/www/html/pp-config.php
+    else
+        chmod 644 /var/www/html/pp-config.php
+    fi
+fi
+
 exec apache2-foreground

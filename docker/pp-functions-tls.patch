@@ -37,3 +37,28 @@
  
              return $pdo;
          } catch (PDOException $e) {
+--- a/pp-content/pp-include/pp-error-logger.php
++++ b/pp-content/pp-include/pp-error-logger.php
+@@ -45,12 +45,20 @@
+             $record = self::DETAIL_PREFIX.json_encode($detail, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+ 
+             try {
+-                global $db_host, $db_port, $db_user, $db_pass, $db_name, $db_prefix;
++                global $db_host, $db_port, $db_user, $db_pass, $db_name, $db_prefix, $db_ssl;
+                 $dsn = 'mysql:host='.($db_host ?? 'localhost').';dbname='.($db_name ?? 'profess0rpay_db').';charset=utf8mb4';
+                 if (!empty($db_port)) {
+                     $dsn .= ';port='.$db_port;
+                 }
+-                $pdo = new PDO($dsn, $db_user ?? 'root', $db_pass ?? '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
++                $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
++                if (!empty($db_ssl)) {
++                    $ca = '/etc/ssl/certs/ca-certificates.crt';
++                    if (is_file($ca)) {
++                        $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
++                    }
++                    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
++                }
++                $pdo = new PDO($dsn, $db_user ?? 'root', $db_pass ?? '', $options);
+                 $prefix = $db_prefix ?? 'pp_';
+                 $stmt = $pdo->prepare("INSERT INTO {$prefix}system_logs (error_level, message, file_name, line_number, url, ip_address, created_at)
+                     VALUES (:level, :message, :file, :line, :url, :ip, :created)");

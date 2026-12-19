@@ -64,7 +64,14 @@ if (file_put_contents($root . '/pp-config.php', $config, LOCK_EX) === false) {
     fwrite(STDERR, "[growpay] ERROR: could not write pp-config.php\n");
     exit(1);
 }
-@chmod($root . '/pp-config.php', 0640);
+// Apache runs as www-data while this init runs as root. A root-owned
+// 0640 config is unreadable by Apache, and require() then fatals with a
+// blank page. Hand the file to www-data, keeping 0640.
+if (!@chown($root . '/pp-config.php', 'www-data')) {
+    @chmod($root . '/pp-config.php', 0644);
+} else {
+    @chmod($root . '/pp-config.php', 0640);
+}
 log_line('pp-config.php written from environment variables.');
 
 // 2. Connect (retry: free DB / Render cold start can be slow to wake)
