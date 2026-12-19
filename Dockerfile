@@ -59,7 +59,8 @@ COPY docker/ /tmp/growpay-overlay/
 # Clone pinned upstream into the web root, verify the commit, apply the
 # TLS patch (managed MySQL such as TiDB Cloud requires TLS), drop the
 # GrowPay logo where the init script points the brand at, then clean up.
-RUN rm -rf /var/www/html \
+RUN cd / \
+    && rm -rf /var/www/html \
     && git clone --depth 1 --branch "${UPSTREAM_TAG}" "${UPSTREAM_REPO}" /var/www/html \
     && cd /var/www/html \
     && test "$(git rev-parse HEAD)" = "${UPSTREAM_COMMIT}" \
