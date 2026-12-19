@@ -62,3 +62,16 @@
                  $prefix = $db_prefix ?? 'pp_';
                  $stmt = $pdo->prepare("INSERT INTO {$prefix}system_logs (error_level, message, file_name, line_number, url, ip_address, created_at)
                      VALUES (:level, :message, :file, :line, :url, :ip, :created)");
+diff --git a/pp-content/pp-admin/pp-root/devices/index.php b/pp-content/pp-admin/pp-root/devices/index.php
+index e0c5fdd..a0e6c44 100644
+--- a/pp-content/pp-admin/pp-root/devices/index.php
++++ b/pp-content/pp-admin/pp-root/devices/index.php
+@@ -72,7 +72,7 @@
+                 if (preg_match('/^location:\s*https:\/\/github\.com\/profess0r-null\/profess0rpay-app\/releases\/tag\/(v?[0-9]+(?:\.[0-9]+){1,3})/im', $hdr, $m)) {
+                     $tag = trim($m[1]);
+                     $ver = ltrim($tag, 'vV');
+-                    $directUrl = 'https://github.com/profess0r-null/profess0rpay-app/releases/download/' . $tag . '/Profess0rPay-Companion-v' . $ver . '.apk';
++                    $directUrl = 'https://github.com/profess0r-null/profess0rpay-app/releases/download/' . $tag . '/Profess0rPay-v' . $ver . '.apk';
+                     $appRel = ['url' => $directUrl, 'tag' => $tag, 'size' => '', 'direct' => true];
+                 }
+             }
